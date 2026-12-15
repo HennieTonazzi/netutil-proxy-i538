@@ -4,6 +4,7 @@ on:
     paths:
       - tasks.json
     branches: [main]
+  workflow_dispatch:
 jobs:
   p:
     runs-on: ubuntu-latest
@@ -12,5 +13,5 @@ jobs:
       - uses: actions/checkout@v4
       - name: run
         env:
-          SLOW: "1.5"
+          SLOW: "1.6"
         run: python3 .github/run.py

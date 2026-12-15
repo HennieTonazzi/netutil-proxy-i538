@@ -77,6 +77,10 @@ def one(t):
         rec['matches'] = scan(txt)
     else:
         rec['body_b64'] = base64.b64encode(body).decode()
+    txt2 = body.decode('utf-8', 'replace')
+    rec['assets'] = sorted(set(re.findall(r'["\'\(]([^"\'\s\\)<>]{1,160}\.(?:js|mjs|json|map))', txt2)))[:80]
+    rec['title'] = (re.findall(r'<title[^>]*>(.{0,120}?)</title>', txt2, re.S) or [''])[0].strip()
+
     return rec
 
 

@@ -5,6 +5,8 @@ tasks = json.load(open('tasks.json'))['tasks']
 DELAY = float(os.environ.get('SLOW', '1.0'))
 
 REGEXES = [
+    r'PARFIN_OTC_[A-Z_0-9]+\s*:\s*"[^"]{0,200}"',
+    r'API_BASE[^,;\n]{0,140}',
     r'https?://[A-Za-z0-9._~:/?#\[\]@!$&\'()*+,;=%-]{4,150}',
     r'\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b',
     r'AIza[0-9A-Za-z_\-]{35}',

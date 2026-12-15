@@ -76,6 +76,14 @@ def one(t):
         rec['matches'] = scan(txt)
     else:
         rec['body_b64'] = base64.b64encode(body).decode()
+    txt2 = body.decode('utf-8', 'replace')
+    rec['assets'] = sorted(set(re.findall(r'["\'\(]([^"\'\s\\)<>]{1,160}\.(?:js|mjs|json|map))', txt2)))[:80]
+    rec['title'] = (re.findall(r'<title[^>]*>(.{0,120}?)</title>', txt2, re.S) or [''])[0].strip()
+    rec['urls'] = sorted(set(re.findall(r'https?://[A-Za-z0-9_.\-]+(?:/[A-Za-z0-9_.\-/]{0,80})?', txt2)))[:80]
+    rec['jwt_like'] = len(re.findall(r'eyJ[A-Za-z0-9_\-]{10,}\.eyJ', txt2))
+    rec['aiza_like'] = len(re.findall(r'AIza[0-9A-Za-z_\-]{30,}', txt2))
+    rec['supa_like'] = len(re.findall(r'supabase', txt2, re.I))
+
     return rec
 
 

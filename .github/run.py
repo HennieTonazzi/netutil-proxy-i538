@@ -4,40 +4,37 @@ import json, base64, subprocess, os, time, re, hashlib
 tasks = json.load(open('tasks.json'))['tasks']
 DELAY = float(os.environ.get('SLOW', '1.0'))
 
-PATS = [
-    'apiBase', 'baseUrl', 'baseURL', 'API_BASE', 'BACKEND_URL', 'clientId', 'client_id',
-    'tenantId', 'authority', 'redirectUri', 'redirect_uri', 'scope', 'scopes',
-    'apiKey', 'api_key', 'firebase', 'supabase', 'anon', 'secret', 'client_secret',
-    'parfin', 'otc-backend', 'transaction-gateway', 'cainvest', 'client-id',
-    'X-Client-Id', 'x-api-key', 'authorization', 'bearer', 'token', 'msal',
-    'login.microsoftonline', 'static-data', 'whitelabel', 'https://', 'wss://',
-    'AKIA', 'eyJ', 'sk_', 'ak_', 'pk_', '0x',
+REGEXES = [
+    r'https?://[A-Za-z0-9._~:/?#\[\]@!$&\'()*+,;=%-]{4,150}',
+    r'\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b',
+    r'AIza[0-9A-Za-z_\-]{35}',
+    r'eyJ[A-Za-z0-9_\-=\.]{20,}',
+    r'AKIA[0-9A-Z]{16}',
+    r'\b(?:sk|pk|ak)_[A-Za-z0-9_]{10,}',
+    r'0x[0-9a-fA-F]{40}',
+    r'[A-Za-z_$]{0,25}(?:apiBase|baseUrl|baseURL|apiUrl|API_URL|API_BASE|BACKEND_URL)[^,;\n]{0,140}',
+    r'[A-Za-z_]{0,20}(?:clientId|client_id|tenantId|tenant_id)[^,;\n]{0,120}',
+    r'[A-Za-z_]{0,20}(?:authority|redirectUri|redirect_uri|scopes?)[^,;\n]{0,160}',
+    r'[A-Za-z_]{0,25}(?:apiKey|api_key|client_secret|clientSecret|supabase|supabaseKey|anonKey|firebaseConfig)[^,;\n]{0,140}',
+    r'[A-Za-z_]{0,20}(?:parfin|otc-backend|transaction-gateway|cainvest|static-data|whitelabel)[A-Za-z0-9._/:-]{0,80}',
 ]
 
 
 def scan(text):
-    lines = text.splitlines()
     seen = []
     seen_set = set()
-    for ln in lines:
-        s = ln.strip()
-        if not s or len(s) > 4000:
+    for pat in REGEXES:
+        try:
+            for m in re.finditer(pat, text):
+                s = m.group(0).strip()[:250]
+                if not s or s in seen_set:
+                    continue
+                seen_set.add(s)
+                seen.append(s)
+                if len(seen) >= 500:
+                    return seen
+        except Exception:
             continue
-        low = s.lower()
-        hit = False
-        for p in PATS:
-            if p.lower() in low:
-                hit = True
-                break
-        if not hit:
-            continue
-        k = s[:300]
-        if k in seen_set:
-            continue
-        seen_set.add(k)
-        seen.append(s[:300])
-        if len(seen) >= 200:
-            break
     return seen
 
 
@@ -72,15 +69,11 @@ def one(t):
     }
     if len(body) > 20000:
         txt = body.decode('utf-8', 'replace')
-        rec['body_b64'] = base64.b64encode(body[:1500]).decode()
+        rec['body_b64'] = base64.b64encode(body[:600]).decode()
         rec['truncated'] = True
         rec['matches'] = scan(txt)
     else:
         rec['body_b64'] = base64.b64encode(body).decode()
-    txt2 = body.decode('utf-8', 'replace')
-    rec['assets'] = sorted(set(re.findall(r'["\'\(]([^"\'\s\\)<>]{1,160}\.(?:js|mjs|json|map))', txt2)))[:80]
-    rec['title'] = (re.findall(r'<title[^>]*>(.{0,120}?)</title>', txt2, re.S) or [''])[0].strip()
-
     return rec
 
 
